@@ -31,6 +31,7 @@ class LateralInputs:
   roll: float = 0.0
   angleOffsetDeg: float = 0.0
   lateralDelay: float = 0.0     # lateralDelay.lateralDelay
+  inLaneNudge: float = 0.0      # laneNudgeBP.offset while BPLaneNudge steers (m, left-positive): the cluster's in-lane shift icon
 
 
 @dataclass

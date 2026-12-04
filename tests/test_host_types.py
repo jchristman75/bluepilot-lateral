@@ -18,6 +18,7 @@ LATERAL_INPUTS = {
   "laneLineProbs": [], "laneLineStds": [],
   "laneChangeState": 0, "laneChangeDirection": 0,
   "steerRatio": 0.0, "stiffnessFactor": 0.0, "roll": 0.0, "angleOffsetDeg": 0.0, "lateralDelay": 0.0,
+  "inLaneNudge": 0.0,
 }
 
 
