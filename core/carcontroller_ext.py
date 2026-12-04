@@ -182,7 +182,10 @@ class BluePilotLateral:
 
     can_sends = []
     if self.CP.flags & FordFlags.CANFD:
-      mode = 1 if lat_active else 0
+      # BluePilot (bp-gpu): angle mode requests PathFollowingExtendedMode (2), the setting the PSCM
+      # Walkthrough's LMC2 path controller runs; curvature mode keeps PathFollowingLimitedMode (1).
+      # ford.h only checks mode != 0.
+      mode = (2 if angle_mode else 1) if lat_active else 0
       counter = (self.frame // CarControllerParams.STEER_STEP) % 0x10
       can_sends.append(fordcan_ext.create_lat_ctl2_msg(
         self.packer, self.CAN, mode, lat.ramp_type, lat.precision_type,
@@ -205,6 +208,9 @@ class BluePilotLateral:
       curvatureDeviationLimited=bool(self.shared.bp_curvature_deviation_limited),
       humanTurnLateralPaused=bool(angle_mode and self.angle.angle_human_turn_active),
       stallBlipActive=bool(angle_mode and self.angle.angle_stall_blip_active),
+      # BluePilot (bp-gpu): which blip path armed the pulse + episode progress (0-3; 3 = gave up)
+      stallBlipSource=int(self.angle.angle_stall_blip_source) if angle_mode else 0,
+      stallBlipEpisodeCount=int(self.angle.stall_blip_count) if angle_mode else 0,
       disable_BP_lat_UI=bool(self.disable_BP_lat_UI),
       primary_lateral_control=int(self.curv.primary_lateral_control),
     )

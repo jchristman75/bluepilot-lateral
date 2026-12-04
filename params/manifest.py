@@ -74,6 +74,11 @@ SETTINGS: tuple[Setting, ...] = (
   Setting("lane_centering_strength_ang", float, 0.25, PER_FRAME, "Lane Centering Strength",
           "How much authority the lane centering trim has vs. the model's own path (0.0-1.0).",
           range=(0.0, 1.0), clamp=True),
+  # BluePilot (bp-gpu): angle-mode highway smoothing (core/highway_smoothing_bp.py)
+  Setting("BPHighwaySmoothing", bool, False, PER_FRAME, "Highway Smoothing",
+          "Above 40 mph, damp the small, quick steering corrections that make the car weave on a straight road."),
+  Setting("BPHighwaySmoothingGain", float, 0.7, PER_FRAME, "Highway Smoothing Strength",
+          "0.1 = strongest smoothing, 1.0 = none.", range=(0.1, 1.0), clamp=True),
   Setting("FordPrefSteerAngleCurvature", bool, False, STARTUP, "Use Pinion Yaw Sensor",
           "Measures how the car is turning from the steering pinion angle sensor instead of a faulty RCM yaw sensor " +
           '(symptoms: "Turn Exceeds Steering Limit" warnings, weak curve tracking, "Service AdvanceTrac"). Check with ' +

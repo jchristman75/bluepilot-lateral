@@ -14,7 +14,7 @@ from ..host_types import LateralStatus
 # the names BP7's controllerStateBP publisher reads off its car controller (bp_card_publisher.py):
 # a rename or a dropped value breaks BP7's UI
 STATUS_NAMES = ["lateralUncertainty", "angleRateLimited", "curvatureRateLimited", "curvatureDeviationLimited",
-                "humanTurnLateralPaused", "stallBlipActive", "disable_BP_lat_UI", "primary_lateral_control"]
+                "humanTurnLateralPaused", "stallBlipActive", "stallBlipSource", "stallBlipEpisodeCount", "disable_BP_lat_UI", "primary_lateral_control"]
 
 
 def _bp():

@@ -25,7 +25,7 @@ from ...car.common.pid import PIDController
 from ...car import ACCELERATION_DUE_TO_GRAVITY
 from ...car.lateral import ISO_LATERAL_ACCEL, apply_std_steer_angle_limits
 from ...car.ford.values import CarControllerParams, FordFlags
-from .values_ext import BP_ANGLE_LIMITS, CURVATURE_MAX, LANE_CHANGE_FACTOR_BP, LANE_CHANGE_FACTOR_LOW
+from .values_ext import BP_ANGLE_LIMITS, CURVATURE_MAX, LANE_CHANGE_FACTOR_BP, LANE_CHANGE_FACTOR_LOW, PINION_CURVATURE_ERROR
 from .values_ext import MODEL_T_IDXS
 from ..params.manifest import default, value
 
@@ -59,7 +59,8 @@ LateralResult = namedtuple('LateralResult', [
 
 
 def apply_ford_curvature_limits_ext(apply_curvature, apply_curvature_last, current_curvature,
-                                     v_ego_raw, steering_angle, lat_active, CP):
+                                     v_ego_raw, steering_angle, lat_active, CP,
+                                     curvature_error=CarControllerParams.CURVATURE_ERROR):
   """Extended version of apply_ford_curvature_limits that returns
   (apply_curvature, max_curvature, curvature_deviation_limited).
 
@@ -77,10 +78,11 @@ def apply_ford_curvature_limits_ext(apply_curvature, apply_curvature_last, curre
   # No blending at low speed due to lack of torque wind-up and inaccurate current curvature
   if v_ego_raw > 9:
     apply_curvature_pre_error_clip = apply_curvature
-    apply_curvature = np.clip(apply_curvature, current_curvature - CarControllerParams.CURVATURE_ERROR,
-                              current_curvature + CarControllerParams.CURVATURE_ERROR)
+    # BluePilot (bp-gpu): curvature_error is the measurement source's band (pinion: PINION_CURVATURE_ERROR)
+    apply_curvature = np.clip(apply_curvature, current_curvature - curvature_error,
+                              current_curvature + curvature_error)
     curvature_deviation_limited = bool(abs(apply_curvature - apply_curvature_pre_error_clip) > 1e-9)
-    max_curvature = abs(current_curvature) + CarControllerParams.CURVATURE_ERROR
+    max_curvature = abs(current_curvature) + curvature_error
 
   # Curvature rate limit after driver torque limit (same inputs/order as apply_ford_curvature_limits)
   apply_curvature_before_std = apply_curvature
@@ -128,6 +130,10 @@ class LateralCurvExt:
     # BluePilotLateral's LateralInputs (read) and SharedLateralState (read and written), common to both strategies
     self.inputs = inputs
     self.shared = shared
+    # BluePilot (bp-gpu): track ford.h's per-source band (FORD_STEERING_LIMITS_PINION widens to the
+    # PINION_CURVATURE_ERROR band); stays under the panda's +1 unit.
+    self.bp_curvature_error = (PINION_CURVATURE_ERROR if inputs.bp_pinion_curvature_enabled
+                               else CarControllerParams.CURVATURE_ERROR)
 
     # Primary lateral control variable: consumed by BluePilotLateral's lateral dispatch.
     self.primary_lateral_control = PrimaryLateralControl.curvature
@@ -281,7 +287,7 @@ class LateralCurvExt:
       # Apply curvature limits (extended version returning max_curvature)
       apply_curvature, max_curvature, curvature_deviation_limited = apply_ford_curvature_limits_ext(
         requested_curvature, apply_curvature_last, current_curvature,
-        CS.out.vEgoRaw, 0, CC.latActive, CP)
+        CS.out.vEgoRaw, 0, CC.latActive, CP, self.bp_curvature_error)
 
       # Lateral uncertainty for torque bar visualization
       lateralUncertainty = self._calculate_lateral_uncertainty(requested_curvature, apply_curvature, max_curvature)
